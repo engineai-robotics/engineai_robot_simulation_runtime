@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
+cd "${script_dir}"
+
+compose_cmd() {
+  if docker compose version >/dev/null 2>&1; then
+    docker compose "$@"
+  elif command -v docker-compose >/dev/null 2>&1; then
+    docker-compose "$@"
+  else
+    echo "[ERROR] docker compose or docker-compose is required." >&2
+    exit 1
+  fi
+}
+
+if [ ! -f .env ]; then
+  echo "[ERROR] Missing .env. Run ./init.sh first." >&2
+  exit 1
+fi
+
+# Do not inherit host-shell ROS discovery knobs (e.g. setup_host_ros_env sets
+# ROS_LOCALHOST_ONLY=0). Prefer .env, then sim defaults.
+unset ROS_DOMAIN_ID ROS_LOCALHOST_ONLY RMW_IMPLEMENTATION CYCLONEDDS_URI || true
+
+set -a
+# shellcheck disable=SC1091
+source ./.env
+set +a
+
+export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-69}"
+export ROS_LOCALHOST_ONLY="${ROS_LOCALHOST_ONLY:-1}"
+
+if [ -z "${LOCAL_IMAGE:-}" ]; then
+  echo "[ERROR] LOCAL_IMAGE is empty. Run ./init.sh first." >&2
+  exit 1
+fi
+
+# Priority: CLI > DEFAULT_ROBOT > pm_v2
+robot_name="${1:-${DEFAULT_ROBOT:-pm_v2}}"
+if [ -z "${robot_name}" ]; then
+  robot_name="pm_v2"
+fi
+export ROBOT_NAME="${robot_name}"
+export HOST_UID="$(id -u)"
+export HOST_GID="$(id -g)"
+export ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT="${ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT:-17667}"
+export LOCAL_IMAGE
+export DISPLAY="${DISPLAY:-:0}"
+export QT_X11_NO_MITSHM=1
+
+# Allow containers (host network) to connect to the host X display.
+if command -v xhost >/dev/null 2>&1; then
+  xhost +local: >/dev/null 2>&1 || true
+fi
+
+echo "[INFO] Starting simulation for robot: ${ROBOT_NAME}"
+echo "[INFO] Using local image: ${LOCAL_IMAGE}"
+echo "[INFO] DISPLAY=${DISPLAY}"
+echo "[INFO] ROS_DOMAIN_ID=${ROS_DOMAIN_ID} ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY}"
+compose_cmd -f docker-compose.yml up -d
+compose_cmd -f docker-compose.yml ps
+
+echo "[INFO] Simulation is starting."
+echo "[INFO] Logs: docker compose logs -f"
+echo "[INFO] Stop: ./stop.sh"
+echo "[INFO] Virtual Gamepad runs in service virtual_gamepad (./enter.sh virtual_gamepad)"

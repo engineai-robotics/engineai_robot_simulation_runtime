@@ -1,0 +1,393 @@
+# EngineAI Robotics Simulation Runtime
+
+This repository starts motion control, MuJoCo simulation, and Virtual Gamepad with Docker Compose. Applications are distributed as a ready-to-run image. One image includes `pm_v2`, `t800`, and `t800pro`. Switch robots with `./run.sh [robot]`; you do not need to run init again.
+
+---
+
+## Part 1: Quick Start and Tutorials
+
+### 1. Environment Setup
+
+#### 1.1 Host Requirements
+
+Before you start, prepare:
+
+- A Linux x86_64 host; Ubuntu 22.04 is recommended
+- Docker Engine
+- Docker Compose v2 (`docker compose`) or v1 (`docker-compose`)
+- A Linux graphical desktop and a valid `DISPLAY`, used to show MuJoCo and Virtual Gamepad
+- Enough disk space for the local Docker image
+
+This document uses Compose v2 commands throughout. If you only have Compose v1, replace `docker compose` with `docker-compose` in the examples. The repository scripts detect both versions automatically.
+
+#### 1.2 Install Dependencies
+
+Install Docker Engine and Docker Compose by following the official Docker documentation. Debian/Ubuntu users also need:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y curl python3 x11-xserver-utils ca-certificates
+```
+
+Confirm that Docker and the graphical environment are available:
+
+```bash
+docker version
+docker compose version
+echo "$DISPLAY"
+```
+
+The current user should be able to run Docker directly. If `docker version` reports a permission error, follow the Docker install docs to grant non-root access, then log in again.
+
+### 2. Quick Start
+
+#### 2.1 Initialize and Start
+
+```bash
+./init.sh          # Pull :latest from the default GHCR registry (includes all three robots)
+./run.sh           # Default robot: pm_v2
+./run.sh t800      # Switch robots with the same image; no need to init again
+```
+
+Confirm that all three services are running:
+
+```bash
+docker compose ps
+```
+
+Normally, MuJoCo and Virtual Gamepad windows appear on the desktop.
+
+##### Optional: Enable NVIDIA GPU
+
+`./init.sh` asks whether to enable GPU for MuJoCo. If you choose `y`, the host must already have NVIDIA drivers and NVIDIA Container Toolkit installed:
+
+```bash
+nvidia-smi
+```
+
+After installing NVIDIA Container Toolkit, configure the NVIDIA runtime for Docker and restart Docker:
+
+```bash
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker
+```
+
+Then add `gpus: all` under each service in `docker-compose.yml` that needs a GPU. For example, to enable GPU for MuJoCo:
+
+```yaml
+services:
+  mujoco:
+    gpus: all
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+```
+
+If the motion control program also needs a GPU, add the same configuration to the `motion_control` service. Virtual Gamepad usually does not need a GPU. After editing, restart:
+
+```bash
+./stop.sh
+./run.sh
+./enter.sh mujoco
+# then run nvidia-smi to confirm the container can see the GPU
+```
+
+`NVIDIA_DRIVER_CAPABILITIES=all` only declares which driver capabilities may be mounted; it does not enable GPU by itself. You still need Container Toolkit and `gpus: all`. The `gpus` setting requires Docker Compose 2.30.0 or later; check with `docker compose version`. On older Compose, upgrade Compose, or replace `gpus: all` in the service with `runtime: nvidia` and keep the two environment variables above.
+
+Normally, MuJoCo and Virtual Gamepad windows appear on the desktop. Time for the first pull and first start depends on the network, image cache, and host performance.
+
+#### 2.2 Operate the Robot
+
+In Virtual Gamepad:
+
+1. Enter the simulation target IP and port. On the same host, the defaults are `127.0.0.1` and `17667`.
+2. Check **Enable** to start sending control data over TCP.
+3. Use the on-screen buttons to operate the robot, and watch the motion in the MuJoCo window.
+
+To switch the control target, uncheck **Enable**, enter the target host IP and the TCP port that instance is listening on, then check **Enable** again.
+
+#### 2.3 View Logs and Stop Simulation
+
+```bash
+# Follow logs for all services; press Ctrl+C to stop following
+docker compose logs -f
+
+# Stop and remove the containers from this run
+./stop.sh
+```
+
+`stop.sh` does not delete the local image or `.env`. Start again from the same image with:
+
+```bash
+./run.sh
+```
+
+### 3. Scripts and Usage
+
+| Script | Purpose | Common commands |
+| --- | --- | --- |
+| `init.sh` | `docker pull` the configured image and update `.env` | `./init.sh` |
+| `run.sh` | Start the three simulation services | `./run.sh [robot]` |
+| `enter.sh` | Enter a running container and load ROS 2 | `./enter.sh motion_control` |
+| `stop.sh` | Stop and remove the three simulation containers | `./stop.sh` |
+| `clear.sh` | Stop containers and clean up local images | `./clear.sh` |
+
+#### 3.1 Initialize
+
+```bash
+./init.sh                                      # :latest
+./init.sh --repository registry.example.com/org/image # Pull from a specified registry
+./init.sh --suffix abc                         # :abc-latest (test package; does not pull latest)
+```
+
+Default image repository:
+
+```text
+ghcr.io/engineai-robotics/engineai_robotics_sim_runtime
+```
+
+| Scenario | Command | Tag pulled |
+|------|------|------------|
+| Release package | `./init.sh` | `latest` |
+| Test package | `./init.sh --suffix abc` | `abc-latest` |
+
+Switching robots does not require running init again.
+
+#### 3.2 Start
+
+```bash
+./run.sh           # DEFAULT_ROBOT, default pm_v2
+./run.sh t800
+./run.sh t800pro
+```
+
+This starts:
+
+- `motion_control`: robot motion control
+- `mujoco`: MuJoCo simulation and visualization
+- `virtual_gamepad`: virtual gamepad UI
+
+Robot selection priority: `./run.sh` argument > `DEFAULT_ROBOT` in `.env` > `pm_v2`.
+
+#### 3.3 Enter a Container
+
+After the containers are running, open another terminal and run:
+
+```bash
+./enter.sh                    # Default: motion_control
+./enter.sh motion_control
+./enter.sh mujoco
+./enter.sh virtual_gamepad
+```
+
+`enter.sh` enters the container as the current host user's UID/GID. The working directory is `/apps/engineai_robotics`, and ROS 2 Humble is loaded.
+
+#### 3.4 Stop and Clean Up
+
+To end a simulation session:
+
+```bash
+./stop.sh
+./clear.sh                    # Stop containers and delete images used by this repository
+./clear.sh --images
+./clear.sh -y
+```
+
+`clear.sh` does not delete `.env`.
+
+### 4. Virtual Gamepad Tutorial
+
+`./run.sh` starts Virtual Gamepad automatically; you do not need to run a separate container.
+
+1. Confirm the service is running:
+
+   ```bash
+   docker compose ps virtual_gamepad
+   ```
+
+2. Enter the target IP and port in the UI:
+
+   - To control a simulation instance started by this repository on the same host, use `127.0.0.1:17667`.
+   - To control an instance on another host or port, enter a reachable IP of the target host and the corresponding TCP listen port. The default port is 17667.
+   - To switch the control target, uncheck **Enable**, change the IP and port, then enable again.
+
+3. Check **Enable**, then start operating. The UI does not send control data until it is enabled.
+4. If something goes wrong, confirm the target port is reachable and not blocked by a firewall, then check logs or enter the container:
+
+   ```bash
+   docker compose logs -f virtual_gamepad
+   ./enter.sh virtual_gamepad
+   ```
+
+### 5. ROS 2 Tutorial
+
+The simulation environment uses ROS 2 Humble, with `ROS_DOMAIN_ID=69` and `ROS_LOCALHOST_ONLY=1` by default. The former isolates different ROS 2 domains; the latter limits DDS communication to the local host. Start learning and debugging inside the `motion_control` container, because the custom interfaces required by the current simulation package are already installed there.
+
+#### 5.1 Enter the ROS 2 Environment
+
+Start the simulation first, then open a new terminal:
+
+```bash
+./enter.sh motion_control
+
+# Confirm the environment is loaded
+echo "$ROS_DISTRO"
+echo "$ROS_DOMAIN_ID"
+echo "$ROS_LOCALHOST_ONLY"
+```
+
+These should print `humble`, `69`, and `1`.
+
+#### 5.2 Discover Nodes and Interfaces
+
+```bash
+ros2 node list
+ros2 topic list -t
+ros2 service list -t
+ros2 action list -t
+```
+
+#### 5.3 Inspect Simulation Topic Data
+
+Pick a state or sensor topic from `ros2 topic list -t`, then run:
+
+```bash
+TOPIC=/replace/with/actual_topic
+ros2 topic type "$TOPIC"
+ros2 topic info "$TOPIC" -v
+ros2 topic echo "$TOPIC" --once
+ros2 topic hz "$TOPIC"
+```
+
+`ros2 topic echo --once` exits after one message; `ros2 topic hz` keeps reporting publish rate until you press `Ctrl+C`.
+
+Inspect the message definition for that topic:
+
+```bash
+TYPE="$(ros2 topic type "$TOPIC")"
+ros2 interface show "$TYPE"
+```
+
+#### 5.4 Inspect Services and Actions
+
+```bash
+# Replace names with the actual values returned by the list commands
+ros2 service type /replace/with/actual_service
+ros2 service find SERVICE_TYPE
+
+ros2 action info /replace/with/actual_action
+```
+
+Confirm the interface type and request fields, then call services or actions using the interface documentation for the delivered version.
+
+#### 5.5 Access ROS 2 from the Host or Another Device
+
+The three containers use host networking. External processes need:
+
+- A compatible ROS 2 distribution (Humble recommended)
+- The same `ROS_DOMAIN_ID` (default `69`)
+- `ROS_LOCALHOST_ONLY=1` for local-only communication; for cross-host use, all related processes must use `0`
+- The custom interface packages used by the simulation
+
+```bash
+source /opt/ros/humble/setup.bash
+export ROS_DOMAIN_ID=69
+export ROS_LOCALHOST_ONLY=1
+ros2 node list
+```
+
+For cross-host use, set `ROS_LOCALHOST_ONLY` to `0` in `.env`, then run `./stop.sh && ./run.sh`.
+
+If the host is missing the custom interfaces, prefer `./enter.sh motion_control`.
+
+---
+
+## Part 2: Repository Details
+
+### 1. Run Flow
+
+```text
+./init.sh: docker pull the configured image and write .env
+                 ↓
+./run.sh [robot]: start motion_control, mujoco, virtual_gamepad
+                 ↓
+./stop.sh to stop, or ./clear.sh to clean local artifacts
+```
+
+The container `WORKDIR` and `ENGINEAI_ROBOTICS_DIR` are `/apps/engineai_robotics`.
+
+### 2. Runtime Architecture
+
+| Service | Container name | Role | In-container entry |
+| --- | --- | --- | --- |
+| `motion_control` | `engineai_motion_control` | Run robot motion control | `./run.sh <robot>` |
+| `mujoco` | `engineai_mujoco` | Run MuJoCo simulation and visualization | `./run_mujoco.sh <robot>` |
+| `virtual_gamepad` | `engineai_virtual_gamepad` | Run the virtual gamepad UI | `./run_virtual_gamepad.sh` |
+
+The three services use host networking and host IPC, and share the host's X11, `/tmp`, `/dev`, and `/dev/shm`. Motion control listens on TCP port `17667` by default.
+
+### 3. Configuration
+
+On first initialization, `init.sh` creates `.env` from `.env.example`. `.env` is local runtime configuration and should not be committed to Git.
+
+| Variable | Default / example | Purpose |
+| --- | --- | --- |
+| `IMAGE_REPOSITORY` | `ghcr.io/engineai-robotics/engineai_robotics_sim_runtime` | Image repository |
+| `PACKAGE_SUFFIX` | empty or `abc` | Test tag prefix; empty means a release package |
+| `LOCAL_IMAGE` | `.../engineai_robotics_sim_runtime:latest` | Image used by Compose |
+| `DEFAULT_ROBOT` | `pm_v2` | Default robot when `./run.sh` is given no argument |
+| `ROS_DOMAIN_ID` | `69` | ROS 2 Domain ID |
+| `ROS_LOCALHOST_ONLY` | `1` | `1` limits DDS to the local host |
+| `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` | `17667` | Virtual Gamepad TCP port |
+
+### 4. Repository Layout
+
+```text
+robot_simulation_runtime/
+├── README.md
+├── README_CN.md
+├── .env.example
+├── .gitignore
+├── docker-compose.yml
+├── init.sh
+├── run.sh
+├── enter.sh
+├── stop.sh
+└── clear.sh
+```
+
+### 5. FAQ
+
+#### 5.1 `run.sh` reports a missing `.env` or `LOCAL_IMAGE`
+
+```bash
+./init.sh
+```
+
+#### 5.2 Do I need to init again after switching robots?
+
+No. The same image already includes all three robots. Run `./run.sh t800` directly.
+
+#### 5.3 The container does not exist or is not running
+
+```bash
+docker compose ps
+docker compose logs
+./run.sh
+```
+
+#### 5.4 The MuJoCo or Virtual Gamepad window does not appear
+
+```bash
+echo "$DISPLAY"
+xhost +local:
+docker compose logs -f mujoco virtual_gamepad
+```
+
+#### 5.5 ROS 2 cannot discover nodes or topics
+
+```bash
+./enter.sh motion_control
+echo "$ROS_DOMAIN_ID"
+ros2 node list
+```
