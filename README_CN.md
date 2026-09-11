@@ -343,7 +343,9 @@ ros2 node list
 
 ```text
 robot_simulation_runtime/
+├── LICENSE.txt
 ├── README.md
+├── README_CN.md
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
@@ -389,3 +391,7 @@ docker compose logs -f mujoco virtual_gamepad
 echo "$ROS_DOMAIN_ID"
 ros2 node list
 ```
+
+## 许可证
+
+本项目基于 [BSD 3-Clause 许可证](LICENSE.txt) 开源。

@@ -344,6 +344,7 @@ On first initialization, `init.sh` creates `.env` from `.env.example`. `.env` is
 
 ```text
 robot_simulation_runtime/
+├── LICENSE.txt
 ├── README.md
 ├── README_CN.md
 ├── .env.example
@@ -391,3 +392,7 @@ docker compose logs -f mujoco virtual_gamepad
 echo "$ROS_DOMAIN_ID"
 ros2 node list
 ```
+
+## License
+
+This project is licensed under the [BSD 3-Clause License](LICENSE.txt).
