@@ -55,12 +55,18 @@ if command -v xhost >/dev/null 2>&1; then
   xhost +local: >/dev/null 2>&1 || true
 fi
 
+compose_files=(-f docker-compose.yml)
+if [ -f docker-compose.override.yml ]; then
+  compose_files+=(-f docker-compose.override.yml)
+  echo "[INFO] Merging docker-compose.override.yml"
+fi
+
 echo "[INFO] Starting simulation for robot: ${ROBOT_NAME}"
 echo "[INFO] Using local image: ${LOCAL_IMAGE}"
 echo "[INFO] DISPLAY=${DISPLAY}"
 echo "[INFO] ROS_DOMAIN_ID=${ROS_DOMAIN_ID} ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY}"
-compose_cmd -f docker-compose.yml up -d
-compose_cmd -f docker-compose.yml ps
+compose_cmd "${compose_files[@]}" up -d
+compose_cmd "${compose_files[@]}" ps
 
 echo "[INFO] Simulation is starting."
 echo "[INFO] Logs: docker compose logs -f"

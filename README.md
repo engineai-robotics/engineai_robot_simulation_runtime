@@ -169,6 +169,21 @@ This starts:
 
 Robot selection priority: `./run.sh` argument > `DEFAULT_ROBOT` in `.env` > `pm_v2`.
 
+Optional: map host directories. If you create `docker-compose.override.yml` in the repository root, `./run.sh` and `./stop.sh` merge it with `docker-compose.yml`. Compose appends override `volumes` to the default mounts, so you do not need to edit the repository Compose file.
+
+```yaml
+# Example docker-compose.override.yml
+services:
+  motion_control:
+    volumes:
+      - ./data:/data
+  mujoco:
+    volumes:
+      - ./data:/data
+```
+
+This file is local configuration and should not be committed. If more than one service should see the same directory, add the same volume under each of those services.
+
 #### 3.3 Enter a Container
 
 After the containers are running, open another terminal and run:
@@ -340,6 +355,8 @@ On first initialization, `init.sh` creates `.env` from `.env.example`. `.env` is
 | `ROS_LOCALHOST_ONLY` | `1` | `1` limits DDS to the local host |
 | `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` | `17667` | Virtual Gamepad TCP port |
 
+The optional file `docker-compose.override.yml` adds local settings such as host directory mounts without changing `docker-compose.yml`. `run.sh` and `stop.sh` load it automatically when it exists. See [3.2 Start](#32-start).
+
 ### 4. Repository Layout
 
 ```text
@@ -350,6 +367,7 @@ robot_simulation_runtime/
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
+├── docker-compose.override.yml   # optional, local override, not committed
 ├── init.sh
 ├── run.sh
 ├── enter.sh

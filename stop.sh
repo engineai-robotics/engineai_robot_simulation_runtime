@@ -24,7 +24,13 @@ set -a
 source ./.env
 set +a
 
+compose_files=(-f docker-compose.yml)
+if [ -f docker-compose.override.yml ]; then
+  compose_files+=(-f docker-compose.override.yml)
+  echo "[INFO] Merging docker-compose.override.yml"
+fi
+
 echo "[INFO] Stopping simulation containers..."
-compose_cmd -f docker-compose.yml down
-compose_cmd -f docker-compose.yml ps
+compose_cmd "${compose_files[@]}" down
+compose_cmd "${compose_files[@]}" ps
 echo "[INFO] Simulation containers are stopped."

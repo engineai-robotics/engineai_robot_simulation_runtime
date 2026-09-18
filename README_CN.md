@@ -45,6 +45,8 @@ echo "$DISPLAY"
 
 ```bash
 ./init.sh          # 从默认 GHCR 镜像源拉取 :latest（含三机）
+# 国内网络也可从阿里云 ACR 拉取：
+./init.sh --repository acr-engineai-robotics-open-registry.cn-wulanchabu.cr.aliyuncs.com/engineai-robotics-open/engineai_robotics_sim_runtime
 ./run.sh           # 默认机型 pm_v2
 ./run.sh t800      # 同一镜像切换机型，不必重新 init
 ```
@@ -134,7 +136,8 @@ docker compose logs -f
 #### 3.1 初始化
 
 ```bash
-./init.sh                                      # :latest
+./init.sh                                      # :latest（默认 GHCR）
+./init.sh --repository acr-engineai-robotics-open-registry.cn-wulanchabu.cr.aliyuncs.com/engineai-robotics-open/engineai_robotics_sim_runtime  # 从阿里云 ACR 拉取
 ./init.sh --repository registry.example.com/org/image # 从指定镜像源拉取
 ./init.sh --suffix abc                         # :abc-latest（测试包，不拉 latest）
 ```
@@ -143,6 +146,12 @@ docker compose logs -f
 
 ```text
 ghcr.io/engineai-robotics/engineai_robotics_sim_runtime
+```
+
+国内可用阿里云 ACR：
+
+```text
+acr-engineai-robotics-open-registry.cn-wulanchabu.cr.aliyuncs.com/engineai-robotics-open/engineai_robotics_sim_runtime
 ```
 
 | 场景 | 命令 | 拉取的 tag |
@@ -167,6 +176,21 @@ ghcr.io/engineai-robotics/engineai_robotics_sim_runtime
 - `virtual_gamepad`：虚拟手柄界面
 
 机型优先级：`./run.sh` 参数 > `.env` 的 `DEFAULT_ROBOT` > `pm_v2`。
+
+可选：映射宿主机目录。在仓库根目录创建 `docker-compose.override.yml` 后，`./run.sh` 和 `./stop.sh` 会自动将其与 `docker-compose.yml` 合并。Compose 会把 override 中的 `volumes` 追加到默认挂载上，无需改仓库里的 Compose 文件。
+
+```yaml
+# docker-compose.override.yml 示例
+services:
+  motion_control:
+    volumes:
+      - ./data:/data
+  mujoco:
+    volumes:
+      - ./data:/data
+```
+
+该文件是本地配置，不要提交到 Git。需要多个服务看到同一目录时，请在对应服务下分别添加相同的 volume。
 
 #### 3.3 进入容器
 
@@ -339,6 +363,8 @@ ros2 node list
 | `ROS_LOCALHOST_ONLY` | `1` | `1` 表示 DDS 仅限本机 |
 | `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` | `17667` | Virtual Gamepad TCP 端口 |
 
+可选文件 `docker-compose.override.yml` 用于在不修改 `docker-compose.yml` 的前提下增加宿主机目录映射等本地配置。文件存在时由 `run.sh` / `stop.sh` 自动加载。详见 [3.2 启动](#32-启动)。
+
 ### 4. 仓库文件说明
 
 ```text
@@ -349,6 +375,7 @@ robot_simulation_runtime/
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
+├── docker-compose.override.yml   # 可选，本地覆盖，不提交
 ├── init.sh
 ├── run.sh
 ├── enter.sh
