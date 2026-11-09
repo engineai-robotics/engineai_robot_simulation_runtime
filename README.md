@@ -1,6 +1,8 @@
 # EngineAI Robotics Simulation Runtime
 
-This repository starts motion control, MuJoCo simulation, and Virtual Gamepad with Docker Compose. Applications are distributed as a ready-to-run image. One image includes `pm_v2`, `t800`, and `t800pro`. Switch robots with `./run.sh [robot]`; you do not need to run init again.
+English | [简体中文](./README_CN.md)
+
+This repository starts motion control, MuJoCo simulation, and Virtual Gamepad with Docker Compose. Applications are distributed as a ready-to-run image. One image includes `pm01`, `t800`, and `t800pro`. Switch robots with `./run.sh [robot]`; you do not need to run init again.
 
 ---
 
@@ -45,7 +47,7 @@ The current user should be able to run Docker directly. If `docker version` repo
 
 ```bash
 ./init.sh          # Pull :latest from the default GHCR registry (includes all three robots)
-./run.sh           # Default robot: pm_v2
+./run.sh           # Default robot: pm01
 ./run.sh t800      # Switch robots with the same image; no need to init again
 ```
 
@@ -156,7 +158,8 @@ Switching robots does not require running init again.
 #### 3.2 Start
 
 ```bash
-./run.sh           # DEFAULT_ROBOT, default pm_v2
+./run.sh           # DEFAULT_ROBOT, default pm01
+./run.sh pm01
 ./run.sh t800
 ./run.sh t800pro
 ```
@@ -167,7 +170,7 @@ This starts:
 - `mujoco`: MuJoCo simulation and visualization
 - `virtual_gamepad`: virtual gamepad UI
 
-Robot selection priority: `./run.sh` argument > `DEFAULT_ROBOT` in `.env` > `pm_v2`.
+Robot selection priority: `./run.sh` argument > `DEFAULT_ROBOT` in `.env` > `pm01`.
 
 Optional: map host directories. If you create `docker-compose.override.yml` in the repository root, `./run.sh` and `./stop.sh` merge it with `docker-compose.yml`. Compose appends override `volumes` to the default mounts, so you do not need to edit the repository Compose file.
 
@@ -350,7 +353,7 @@ On first initialization, `init.sh` creates `.env` from `.env.example`. `.env` is
 | `IMAGE_REPOSITORY` | `ghcr.io/engineai-robotics/engineai_robotics_sim_runtime` | Image repository |
 | `PACKAGE_SUFFIX` | empty or `abc` | Test tag prefix; empty means a release package |
 | `LOCAL_IMAGE` | `.../engineai_robotics_sim_runtime:latest` | Image used by Compose |
-| `DEFAULT_ROBOT` | `pm_v2` | Default robot when `./run.sh` is given no argument |
+| `DEFAULT_ROBOT` | `pm01` | Default robot when `./run.sh` is given no argument |
 | `ROS_DOMAIN_ID` | `69` | ROS 2 Domain ID |
 | `ROS_LOCALHOST_ONLY` | `1` | `1` limits DDS to the local host |
 | `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` | `17667` | Virtual Gamepad TCP port |

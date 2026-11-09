@@ -37,11 +37,15 @@ if [ -z "${LOCAL_IMAGE:-}" ]; then
   exit 1
 fi
 
-# Priority: CLI > DEFAULT_ROBOT > pm_v2
-robot_name="${1:-${DEFAULT_ROBOT:-pm_v2}}"
-if [ -z "${robot_name}" ]; then
-  robot_name="pm_v2"
+# Priority: CLI > DEFAULT_ROBOT > pm01. pm01 is the user-facing name for pm_v2.
+requested_robot="${1:-${DEFAULT_ROBOT:-pm01}}"
+if [ -z "${requested_robot}" ]; then
+  requested_robot="pm01"
 fi
+case "${requested_robot}" in
+  pm01) robot_name="pm_v2" ;;
+  *) robot_name="${requested_robot}" ;;
+esac
 export ROBOT_NAME="${robot_name}"
 export HOST_UID="$(id -u)"
 export HOST_GID="$(id -g)"
@@ -61,7 +65,7 @@ if [ -f docker-compose.override.yml ]; then
   echo "[INFO] Merging docker-compose.override.yml"
 fi
 
-echo "[INFO] Starting simulation for robot: ${ROBOT_NAME}"
+echo "[INFO] Starting simulation for robot: ${requested_robot}"
 echo "[INFO] Using local image: ${LOCAL_IMAGE}"
 echo "[INFO] DISPLAY=${DISPLAY}"
 echo "[INFO] ROS_DOMAIN_ID=${ROS_DOMAIN_ID} ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY}"

@@ -22,7 +22,7 @@ services:
       - /tmp/.X11-unix:/tmp/.X11-unix
       - /dev:/dev
       - /dev/shm:/dev/shm
-    command: ["./run.sh", "${ROBOT_NAME:-pm_v2}"]
+    command: ["./run.sh", "${ROBOT_NAME:-pm01}"]
 
   mujoco:
     container_name: engineai_mujoco
@@ -47,7 +47,7 @@ services:
       - /tmp:/tmp
       - /dev:/dev
       - /dev/shm:/dev/shm
-    command: ["./run_mujoco.sh", "${ROBOT_NAME:-pm_v2}"]
+    command: ["./run_mujoco.sh", "${ROBOT_NAME:-pm01}"]
 
   virtual_gamepad:
     container_name: engineai_virtual_gamepad

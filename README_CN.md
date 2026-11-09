@@ -1,6 +1,8 @@
 # EngineAI Robotics 仿真运行环境
 
-本仓库通过 Docker Compose 启动运动控制、MuJoCo 仿真和 Virtual Gamepad。应用以成品镜像分发，一份镜像包含 `pm_v2`、`t800`、`t800pro`。换机型只需 `./run.sh [robot]`，不必重新 init。
+[English](./README.md) | 简体中文
+
+本仓库通过 Docker Compose 启动运动控制、MuJoCo 仿真和 Virtual Gamepad。应用以成品镜像分发，一份镜像包含 `pm01`、`t800`、`t800pro`。换机型只需 `./run.sh [robot]`，不必重新 init。
 
 ---
 
@@ -47,7 +49,7 @@ echo "$DISPLAY"
 ./init.sh          # 从默认 GHCR 镜像源拉取 :latest（含三机）
 # 国内网络也可从阿里云 ACR 拉取：
 ./init.sh --repository acr-engineai-robotics-open-registry.cn-wulanchabu.cr.aliyuncs.com/engineai-robotics-open/engineai_robotics_sim_runtime
-./run.sh           # 默认机型 pm_v2
+./run.sh           # 默认机型 pm01
 ./run.sh t800      # 同一镜像切换机型，不必重新 init
 ```
 
@@ -164,7 +166,8 @@ acr-engineai-robotics-open-registry.cn-wulanchabu.cr.aliyuncs.com/engineai-robot
 #### 3.2 启动
 
 ```bash
-./run.sh           # DEFAULT_ROBOT，默认 pm_v2
+./run.sh           # DEFAULT_ROBOT，默认 pm01
+./run.sh pm01
 ./run.sh t800
 ./run.sh t800pro
 ```
@@ -175,7 +178,7 @@ acr-engineai-robotics-open-registry.cn-wulanchabu.cr.aliyuncs.com/engineai-robot
 - `mujoco`：MuJoCo 仿真和可视化
 - `virtual_gamepad`：虚拟手柄界面
 
-机型优先级：`./run.sh` 参数 > `.env` 的 `DEFAULT_ROBOT` > `pm_v2`。
+机型优先级：`./run.sh` 参数 > `.env` 的 `DEFAULT_ROBOT` > `pm01`。
 
 可选：映射宿主机目录。在仓库根目录创建 `docker-compose.override.yml` 后，`./run.sh` 和 `./stop.sh` 会自动将其与 `docker-compose.yml` 合并。Compose 会把 override 中的 `volumes` 追加到默认挂载上，无需改仓库里的 Compose 文件。
 
@@ -358,7 +361,7 @@ ros2 node list
 | `IMAGE_REPOSITORY` | `ghcr.io/engineai-robotics/engineai_robotics_sim_runtime` | 镜像仓库 |
 | `PACKAGE_SUFFIX` | 空 或 `abc` | 测试 tag 前缀；为空表示正式包 |
 | `LOCAL_IMAGE` | `.../engineai_robotics_sim_runtime:latest` | Compose 使用的镜像 |
-| `DEFAULT_ROBOT` | `pm_v2` | `./run.sh` 未传机型时的默认值 |
+| `DEFAULT_ROBOT` | `pm01` | `./run.sh` 未传机型时的默认值 |
 | `ROS_DOMAIN_ID` | `69` | ROS 2 Domain ID |
 | `ROS_LOCALHOST_ONLY` | `1` | `1` 表示 DDS 仅限本机 |
 | `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` | `17667` | Virtual Gamepad TCP 端口 |

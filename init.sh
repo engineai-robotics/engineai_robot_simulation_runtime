@@ -10,7 +10,7 @@ usage() {
   cat <<'EOF'
 Usage: ./init.sh [--repository <image-repository>] [--suffix abc]
 
-Pull the sim runtime image. One image contains pm_v2, t800, and t800pro;
+Pull the sim runtime image. One image contains pm01, t800, and t800pro;
 switch robots with ./run.sh [robot] without re-init.
 
   ./init.sh                         pull :latest
@@ -140,14 +140,14 @@ set -a
 source ./.env
 set +a
 
-default_robot="${DEFAULT_ROBOT:-pm_v2}"
+default_robot="${DEFAULT_ROBOT:-pm01}"
 ros_domain_id="${ROS_DOMAIN_ID:-69}"
 ros_localhost_only="${ROS_LOCALHOST_ONLY:-1}"
 image_repository="${IMAGE_REPOSITORY:-${DEFAULT_REPOSITORY}}"
 
-if is_placeholder "${default_robot}"; then default_robot="pm_v2"; fi
+if is_placeholder "${default_robot}"; then default_robot="pm01"; fi
 if is_placeholder "${image_repository}"; then image_repository="${DEFAULT_REPOSITORY}"; fi
-if [ -z "${default_robot}" ]; then default_robot="pm_v2"; fi
+if [ -z "${default_robot}" ]; then default_robot="pm01"; fi
 if [ -z "${image_repository}" ]; then image_repository="${DEFAULT_REPOSITORY}"; fi
 if [ -n "${repository_override}" ]; then image_repository="${repository_override}"; fi
 
@@ -172,5 +172,5 @@ write_env_file ".env"
 
 echo "[INFO] Environment is ready."
 echo "[INFO] Image: ${local_image}"
-echo "[INFO] Start with: ./run.sh [pm_v2|t800|t800pro]  (default: ${default_robot})"
+echo "[INFO] Start with: ./run.sh [pm01|t800|t800pro]  (default: ${default_robot})"
 echo "[INFO] Switching robots does not require re-init."
