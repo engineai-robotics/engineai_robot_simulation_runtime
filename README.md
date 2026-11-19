@@ -237,11 +237,23 @@ To end a simulation session:
    ./enter.sh virtual_gamepad
    ```
 
-### 5. ROS 2 Tutorial
+### 5. Secondary Development
+
+This repository provides the simulation runtime. For secondary development, see the two repositories below.
+
+#### 5.1 ROS 2 Use Cases
+
+[engineai_ros2_workspace](https://github.com/engineai-robotics/engineai_ros2_workspace) is the ROS 2 workspace for EngineAI robots. It includes ROS 2 interfaces and example code for interface calls and secondary development on ROS 2.
+
+#### 5.2 SDK
+
+[EngineAI Robotics SDK](https://github.com/engineai-robotics/engineai_robotics_sdk) provides C++ and Python interfaces for secondary development, along with examples that can be verified and extended in this simulation environment.
+
+#### 5.3 ROS 2 Tutorial
 
 The simulation environment uses ROS 2 Humble, with `ROS_DOMAIN_ID=69` and `ROS_LOCALHOST_ONLY=1` by default. The former isolates different ROS 2 domains; the latter limits DDS communication to the local host. Start learning and debugging inside the `motion_control` container, because the custom interfaces required by the current simulation package are already installed there.
 
-#### 5.1 Enter the ROS 2 Environment
+##### 5.3.1 Enter the ROS 2 Environment
 
 Start the simulation first, then open a new terminal:
 
@@ -256,7 +268,7 @@ echo "$ROS_LOCALHOST_ONLY"
 
 These should print `humble`, `69`, and `1`.
 
-#### 5.2 Discover Nodes and Interfaces
+##### 5.3.2 Discover Nodes and Interfaces
 
 ```bash
 ros2 node list
@@ -265,7 +277,7 @@ ros2 service list -t
 ros2 action list -t
 ```
 
-#### 5.3 Inspect Simulation Topic Data
+##### 5.3.3 Inspect Simulation Topic Data
 
 Pick a state or sensor topic from `ros2 topic list -t`, then run:
 
@@ -286,7 +298,7 @@ TYPE="$(ros2 topic type "$TOPIC")"
 ros2 interface show "$TYPE"
 ```
 
-#### 5.4 Inspect Services and Actions
+##### 5.3.4 Inspect Services and Actions
 
 ```bash
 # Replace names with the actual values returned by the list commands
@@ -298,7 +310,7 @@ ros2 action info /replace/with/actual_action
 
 Confirm the interface type and request fields, then call services or actions using the interface documentation for the delivered version.
 
-#### 5.5 Access ROS 2 from the Host or Another Device
+##### 5.3.5 Access ROS 2 from the Host or Another Device
 
 The three containers use host networking. External processes need:
 

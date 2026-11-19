@@ -245,11 +245,23 @@ services:
    ./enter.sh virtual_gamepad
    ```
 
-### 5. ROS 2 教程
+### 5. 二次开发
+
+本仓库提供仿真运行环境。二次开发可参考下面两个仓库。
+
+#### 5.1 ROS 2 用例
+
+[engineai_ros2_workspace](https://github.com/engineai-robotics/engineai_ros2_workspace) 是 EngineAI 机器人的 ROS 2 工作空间，包含 ROS 2 接口和示例代码，用于基于 ROS 2 的接口调用与二次开发。
+
+#### 5.2 SDK
+
+[EngineAI Robotics SDK](https://github.com/engineai-robotics/engineai_robotics_sdk) 提供C++和Python的二次开发接口，并包含相关实例，可在本仿真环境上验证并进一步开发。
+
+#### 5.3 ROS 2 教程
 
 仿真环境使用 ROS 2 Humble，默认 `ROS_DOMAIN_ID=69`、`ROS_LOCALHOST_ONLY=1`。前者用于隔离不同 ROS 2 Domain，后者将 DDS 通信限制在本机。推荐先在 `motion_control` 容器内学习和调试，因为容器内已经安装当前仿真包所需的自定义接口。
 
-#### 5.1 进入 ROS 2 环境
+##### 5.3.1 进入 ROS 2 环境
 
 先运行仿真，再打开一个新终端：
 
@@ -264,7 +276,7 @@ echo "$ROS_LOCALHOST_ONLY"
 
 正常情况下分别输出 `humble`、`69` 和 `1`。
 
-#### 5.2 发现节点和接口
+##### 5.3.2 发现节点和接口
 
 ```bash
 ros2 node list
@@ -273,7 +285,7 @@ ros2 service list -t
 ros2 action list -t
 ```
 
-#### 5.3 查看仿真话题数据
+##### 5.3.3 查看仿真话题数据
 
 先从 `ros2 topic list -t` 中选择一个状态或传感器话题，然后执行：
 
@@ -294,7 +306,7 @@ TYPE="$(ros2 topic type "$TOPIC")"
 ros2 interface show "$TYPE"
 ```
 
-#### 5.4 查看服务和动作
+##### 5.3.4 查看服务和动作
 
 ```bash
 # 将名称替换为 list 命令返回的实际值
@@ -306,7 +318,7 @@ ros2 action info /replace/with/actual_action
 
 确认接口类型和请求字段后，再根据交付版本的接口文档调用服务或动作。
 
-#### 5.5 从宿主机或其他设备访问 ROS 2
+##### 5.3.5 从宿主机或其他设备访问 ROS 2
 
 三个容器使用 host network。外部进程需要：
 
