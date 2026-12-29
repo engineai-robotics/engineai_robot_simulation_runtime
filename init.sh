@@ -52,6 +52,8 @@ LOCAL_IMAGE=${local_image}
 DEFAULT_ROBOT=${default_robot}
 ROS_DOMAIN_ID=${ros_domain_id}
 ROS_LOCALHOST_ONLY=${ros_localhost_only}
+ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT=${gamepad_port}
+ENGINEAI_MUJOCO_GAMEPAD_PANEL=${gamepad_panel}
 EOF
 }
 
@@ -143,6 +145,8 @@ set +a
 default_robot="${DEFAULT_ROBOT:-pm01}"
 ros_domain_id="${ROS_DOMAIN_ID:-69}"
 ros_localhost_only="${ROS_LOCALHOST_ONLY:-1}"
+gamepad_port="${ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT:-17667}"
+gamepad_panel="${ENGINEAI_MUJOCO_GAMEPAD_PANEL:-collapsed}"
 image_repository="${IMAGE_REPOSITORY:-${DEFAULT_REPOSITORY}}"
 
 if is_placeholder "${default_robot}"; then default_robot="pm01"; fi

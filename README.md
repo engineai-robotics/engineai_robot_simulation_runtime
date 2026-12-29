@@ -2,7 +2,7 @@
 
 English | [简体中文](./README_CN.md)
 
-This repository starts motion control, MuJoCo simulation, and Virtual Gamepad with Docker Compose. Applications are distributed as a ready-to-run image. One image includes `pm01`, `t800`, and `t800pro`. Switch robots with `./run.sh [robot]`; you do not need to run init again.
+This repository uses Docker Compose to start motion control and MuJoCo simulation with an integrated Virtual Gamepad. Applications are distributed as a ready-to-run image. One image includes `pm01`, `t800`, and `t800pro`. Switch robots with `./run.sh [robot]`; you do not need to run init again.
 
 ---
 
@@ -17,7 +17,7 @@ Before you start, prepare:
 - A Linux x86_64 host; Ubuntu 22.04 is recommended
 - Docker Engine
 - Docker Compose v2 (`docker compose`) or v1 (`docker-compose`)
-- A Linux graphical desktop and a valid `DISPLAY`, used to show MuJoCo and Virtual Gamepad
+- A Linux graphical desktop and a valid `DISPLAY`, used to show the MuJoCo window
 - Enough disk space for the local Docker image
 
 This document uses Compose v2 commands throughout. If you only have Compose v1, replace `docker compose` with `docker-compose` in the examples. The repository scripts detect both versions automatically.
@@ -45,19 +45,22 @@ The current user should be able to run Docker directly. If `docker version` repo
 
 #### 2.1 Initialize and Start
 
+> [!IMPORTANT]
+> **Keep repository code and Docker image in sync**: Virtual Gamepad is now embedded inside MuJoCo (the standalone `virtual_gamepad` container has been removed). **Existing users must run `git pull` to update this repository before running `./init.sh` to pull the latest image** (see [2.4 Update Code and Image](#24-update-code-and-image)). Do not mix old code with the new image or vice versa.
+
 ```bash
 ./init.sh          # Pull :latest from the default GHCR registry (includes all three robots)
 ./run.sh           # Default robot: pm01
 ./run.sh t800      # Switch robots with the same image; no need to init again
 ```
 
-Confirm that all three services are running:
+Confirm that both services are running:
 
 ```bash
 docker compose ps
 ```
 
-Normally, MuJoCo and Virtual Gamepad windows appear on the desktop.
+The MuJoCo window includes the Virtual Gamepad panel.
 
 ##### Optional: Enable NVIDIA GPU
 
@@ -85,7 +88,7 @@ services:
       - NVIDIA_DRIVER_CAPABILITIES=all
 ```
 
-If the motion control program also needs a GPU, add the same configuration to the `motion_control` service. Virtual Gamepad usually does not need a GPU. After editing, restart:
+If the motion control program also needs a GPU, add the same configuration to the `motion_control` service. After editing, restart:
 
 ```bash
 ./stop.sh
@@ -96,17 +99,17 @@ If the motion control program also needs a GPU, add the same configuration to th
 
 `NVIDIA_DRIVER_CAPABILITIES=all` only declares which driver capabilities may be mounted; it does not enable GPU by itself. You still need Container Toolkit and `gpus: all`. The `gpus` setting requires Docker Compose 2.30.0 or later; check with `docker compose version`. On older Compose, upgrade Compose, or replace `gpus: all` in the service with `runtime: nvidia` and keep the two environment variables above.
 
-Normally, MuJoCo and Virtual Gamepad windows appear on the desktop. Time for the first pull and first start depends on the network, image cache, and host performance.
+The MuJoCo window includes the Virtual Gamepad panel. Time for the first pull and first start depends on the network, image cache, and host performance.
 
 #### 2.2 Operate the Robot
 
-In Virtual Gamepad:
+In the MuJoCo window, press **F9** to expand Virtual Gamepad.
 
 1. Enter the simulation target IP and port. On the same host, the defaults are `127.0.0.1` and `17667`.
-2. Check **Enable** to start sending control data over TCP.
+2. Click **Connect**, then check **Enable** to start sending control data over TCP.
 3. Use the on-screen buttons to operate the robot, and watch the motion in the MuJoCo window.
 
-To switch the control target, uncheck **Enable**, enter the target host IP and the TCP port that instance is listening on, then check **Enable** again.
+To switch the control target, uncheck **Enable**, enter the target host IP and the TCP port that instance is listening on, click **Reconnect**, then check **Enable** again.
 
 #### 2.3 View Logs and Stop Simulation
 
@@ -124,14 +127,38 @@ docker compose logs -f
 ./run.sh
 ```
 
+#### 2.4 Update Code and Image
+
+Repository scripts, Compose configuration, and the container image must match. Update an existing checkout in this order:
+
+```bash
+# 1. Stop running containers first
+./stop.sh
+
+# 2. Revert local GPU edits made by init.sh so git pull does not conflict
+git checkout -- docker-compose.yml
+
+# 3. Pull the latest repository code first, then pull the latest image and refresh .env
+git pull
+./init.sh
+
+# 4. Start the updated services
+./run.sh
+```
+
+Notes:
+- If you use `docker-compose.override.yml`, remove any `virtual_gamepad` service entries from it before running `./stop.sh` or `./run.sh`.
+- If you already ran `git pull` before stopping old containers, run `./stop.sh` (or `docker compose down --remove-orphans`) to clean up the leftover `engineai_virtual_gamepad` container.
+- `init.sh` reuses `IMAGE_REPOSITORY` from your existing `.env`; pass `--repository` if you want to switch registries (see [3.1 Initialize](#31-initialize)).
+
 ### 3. Scripts and Usage
 
 | Script | Purpose | Common commands |
 | --- | --- | --- |
 | `init.sh` | `docker pull` the configured image and update `.env` | `./init.sh` |
-| `run.sh` | Start the three simulation services | `./run.sh [robot]` |
+| `run.sh` | Start both simulation services | `./run.sh [robot]` |
 | `enter.sh` | Enter a running container and load ROS 2 | `./enter.sh motion_control` |
-| `stop.sh` | Stop and remove the three simulation containers | `./stop.sh` |
+| `stop.sh` | Stop and remove both simulation containers | `./stop.sh` |
 | `clear.sh` | Stop containers and clean up local images | `./clear.sh` |
 
 #### 3.1 Initialize
@@ -155,6 +182,10 @@ ghcr.io/engineai-robotics/engineai_robotics_sim_runtime
 
 Switching robots does not require running init again.
 
+For a local image, copy `.env.example` to `.env` if needed, set `LOCAL_IMAGE=engineai_robotics_sim_runtime:mjui-local` to the actual local tag, and run `./run.sh` directly.
+
+When upgrading from an earlier version, run `git pull` to update this repository before running `./init.sh` to pull the latest image; see [2.4 Update Code and Image](#24-update-code-and-image). To roll back, restore the previous repository revision, image, and local configuration together.
+
 #### 3.2 Start
 
 ```bash
@@ -168,7 +199,6 @@ This starts:
 
 - `motion_control`: robot motion control
 - `mujoco`: MuJoCo simulation and visualization
-- `virtual_gamepad`: virtual gamepad UI
 
 Robot selection priority: `./run.sh` argument > `DEFAULT_ROBOT` in `.env` > `pm01`.
 
@@ -195,7 +225,6 @@ After the containers are running, open another terminal and run:
 ./enter.sh                    # Default: motion_control
 ./enter.sh motion_control
 ./enter.sh mujoco
-./enter.sh virtual_gamepad
 ```
 
 `enter.sh` enters the container as the current host user's UID/GID. The working directory is `/apps/engineai_robotics`, and ROS 2 Humble is loaded.
@@ -215,27 +244,11 @@ To end a simulation session:
 
 ### 4. Virtual Gamepad Tutorial
 
-`./run.sh` starts Virtual Gamepad automatically; you do not need to run a separate container.
+Start both services with `./run.sh`. Press **F9**, click **Connect**, then check **Enable** in the MuJoCo window. The local address is `127.0.0.1`. Set `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` in `.env` to use another port for both services.
 
-1. Confirm the service is running:
+To request `passive`, `pd_stand` or `rl_basic`, hold **Q+E**, **Q+J** or **Q+K** together, respectively. After a disconnect, click **Reconnect** and enable input again. If the panel reports **Busy**, close the other TCP gamepad client. Unchecking **Enable** or collapsing the panel releases input while the connection stays open.
 
-   ```bash
-   docker compose ps virtual_gamepad
-   ```
-
-2. Enter the target IP and port in the UI:
-
-   - To control a simulation instance started by this repository on the same host, use `127.0.0.1:17667`.
-   - To control an instance on another host or port, enter a reachable IP of the target host and the corresponding TCP listen port. The default port is 17667.
-   - To switch the control target, uncheck **Enable**, change the IP and port, then enable again.
-
-3. Check **Enable**, then start operating. The UI does not send control data until it is enabled.
-4. If something goes wrong, confirm the target port is reachable and not blocked by a firewall, then check logs or enter the container:
-
-   ```bash
-   docker compose logs -f virtual_gamepad
-   ./enter.sh virtual_gamepad
-   ```
+To debug the connection, run `docker compose logs -f mujoco motion_control`.
 
 ### 5. Secondary Development
 
@@ -251,7 +264,7 @@ This repository provides the simulation runtime. For secondary development, see 
 
 #### 5.3 ROS 2 Tutorial
 
-The simulation environment uses ROS 2 Humble, with `ROS_DOMAIN_ID=69` and `ROS_LOCALHOST_ONLY=1` by default. The former isolates different ROS 2 domains; the latter limits DDS communication to the local host. Start learning and debugging inside the `motion_control` container, because the custom interfaces required by the current simulation package are already installed there.
+The simulation environment uses ROS 2 Humble. The `motion_control` container uses **Cyclone DDS** (`rmw_cyclonedds_cpp`) by default. The default ROS settings are `ROS_DOMAIN_ID=69` and `ROS_LOCALHOST_ONLY=1`. The former isolates different ROS 2 domains; the latter limits DDS communication to the local host. Start learning and debugging inside the `motion_control` container, because the custom interfaces required by the current simulation package are already installed there.
 
 ##### 5.3.1 Enter the ROS 2 Environment
 
@@ -312,7 +325,7 @@ Confirm the interface type and request fields, then call services or actions usi
 
 ##### 5.3.5 Access ROS 2 from the Host or Another Device
 
-The three containers use host networking. External processes need:
+Both containers use host networking. External processes need:
 
 - A compatible ROS 2 distribution (Humble recommended)
 - The same `ROS_DOMAIN_ID` (default `69`)
@@ -339,7 +352,7 @@ If the host is missing the custom interfaces, prefer `./enter.sh motion_control`
 ```text
 ./init.sh: docker pull the configured image and write .env
                  ↓
-./run.sh [robot]: start motion_control, mujoco, virtual_gamepad
+./run.sh [robot]: start motion_control and mujoco
                  ↓
 ./stop.sh to stop, or ./clear.sh to clean local artifacts
 ```
@@ -352,9 +365,8 @@ The container `WORKDIR` and `ENGINEAI_ROBOTICS_DIR` are `/apps/engineai_robotics
 | --- | --- | --- | --- |
 | `motion_control` | `engineai_motion_control` | Run robot motion control | `./run.sh <robot>` |
 | `mujoco` | `engineai_mujoco` | Run MuJoCo simulation and visualization | `./run_mujoco.sh <robot>` |
-| `virtual_gamepad` | `engineai_virtual_gamepad` | Run the virtual gamepad UI | `./run_virtual_gamepad.sh` |
 
-The three services use host networking and host IPC, and share the host's X11, `/tmp`, `/dev`, and `/dev/shm`. Motion control listens on TCP port `17667` by default.
+Both services use host networking and host IPC with the existing X11 and device mounts. Motion control listens on TCP port `17667` by default.
 
 ### 3. Configuration
 
@@ -366,9 +378,11 @@ On first initialization, `init.sh` creates `.env` from `.env.example`. `.env` is
 | `PACKAGE_SUFFIX` | empty or `abc` | Test tag prefix; empty means a release package |
 | `LOCAL_IMAGE` | `.../engineai_robotics_sim_runtime:latest` | Image used by Compose |
 | `DEFAULT_ROBOT` | `pm01` | Default robot when `./run.sh` is given no argument |
+| `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | ROS 2 middleware for the `motion_control` container |
 | `ROS_DOMAIN_ID` | `69` | ROS 2 Domain ID |
 | `ROS_LOCALHOST_ONLY` | `1` | `1` limits DDS to the local host |
 | `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` | `17667` | Virtual Gamepad TCP port |
+| `ENGINEAI_MUJOCO_GAMEPAD_PANEL` | `collapsed` | Set `1` to expand the panel at startup or `0` to disable it |
 
 The optional file `docker-compose.override.yml` adds local settings such as host directory mounts without changing `docker-compose.yml`. `run.sh` and `stop.sh` load it automatically when it exists. See [3.2 Start](#32-start).
 
@@ -410,12 +424,12 @@ docker compose logs
 ./run.sh
 ```
 
-#### 5.4 The MuJoCo or Virtual Gamepad window does not appear
+#### 5.4 The MuJoCo window does not appear
 
 ```bash
 echo "$DISPLAY"
 xhost +local:
-docker compose logs -f mujoco virtual_gamepad
+docker compose logs -f mujoco motion_control
 ```
 
 #### 5.5 ROS 2 cannot discover nodes or topics
@@ -424,6 +438,18 @@ docker compose logs -f mujoco virtual_gamepad
 ./enter.sh motion_control
 echo "$ROS_DOMAIN_ID"
 ros2 node list
+```
+
+#### 5.6 `virtual_gamepad` fails to start or pressing `F9` shows no Virtual Gamepad after an update
+
+Your repository revision and local Docker image are out of sync (for example, pulling the new image without `git pull`, or updating the repository without re-running `./init.sh`). Remove any `virtual_gamepad` entries from `docker-compose.override.yml` if present, then sync both in order:
+
+```bash
+docker compose down --remove-orphans
+git checkout -- docker-compose.yml
+git pull
+./init.sh
+./run.sh
 ```
 
 ## License
