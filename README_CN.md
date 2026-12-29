@@ -2,7 +2,7 @@
 
 [English](./README.md) | 简体中文
 
-本仓库通过 Docker Compose 启动运动控制、MuJoCo 仿真和 Virtual Gamepad。应用以成品镜像分发，一份镜像包含 `pm01`、`t800`、`t800pro`。换机型只需 `./run.sh [robot]`，不必重新 init。
+本仓库通过 Docker Compose 启动运动控制和带内嵌虚拟手柄的 MuJoCo 仿真。应用以成品镜像分发，一份镜像包含 `pm01`、`t800`、`t800pro`。换机型只需 `./run.sh [robot]`，不必重新 init。
 
 ---
 
@@ -17,7 +17,7 @@
 - Linux x86_64 宿主机，推荐 Ubuntu 22.04
 - Docker Engine
 - Docker Compose v2（`docker compose`）或 v1（`docker-compose`）
-- Linux 图形桌面和有效的 `DISPLAY`，用于显示 MuJoCo 和 Virtual Gamepad
+- Linux 图形桌面和有效的 `DISPLAY`，用于显示 MuJoCo 窗口
 - 足够的磁盘空间用于本地 Docker 镜像
 
 本文统一使用 Compose v2 命令。若只安装了 Compose v1，请将示例中的 `docker compose` 替换为 `docker-compose`；仓库脚本会自动识别两种版本。
@@ -45,6 +45,9 @@ echo "$DISPLAY"
 
 #### 2.1 初始化并启动
 
+> [!IMPORTANT]
+> **代码与镜像版本需配套使用**：当前版本已将虚拟手柄内嵌至 MuJoCo（移除原独立 `virtual_gamepad` 容器）。**已克隆旧版仓库的用户，请务必先执行 `git pull` 更新本仓库代码与脚本，再运行 `./init.sh` 拉取最新镜像**（完整步骤见 [2.4 更新代码与镜像](#24-更新代码与镜像)），切勿混用新旧代码与镜像。
+
 ```bash
 ./init.sh          # 从默认 GHCR 镜像源拉取 :latest（含三机）
 # 国内网络也可从阿里云 ACR 拉取：
@@ -53,13 +56,13 @@ echo "$DISPLAY"
 ./run.sh t800      # 同一镜像切换机型，不必重新 init
 ```
 
-确认三个服务均为运行状态：
+确认两个服务均为运行状态：
 
 ```bash
 docker compose ps
 ```
 
-正常情况下桌面会出现 MuJoCo 和 Virtual Gamepad 窗口。
+MuJoCo 窗口中会显示虚拟手柄面板。
 
 ##### 可选：启用 NVIDIA GPU
 
@@ -87,7 +90,7 @@ services:
       - NVIDIA_DRIVER_CAPABILITIES=all
 ```
 
-如运动控制程序也需要 GPU，请在 `motion_control` 服务中添加相同配置；Virtual Gamepad 通常不需要 GPU。修改后重新启动：
+如运动控制程序也需要 GPU，请在 `motion_control` 服务中添加相同配置。修改后重新启动：
 
 ```bash
 ./stop.sh
@@ -97,17 +100,17 @@ services:
 
 `NVIDIA_DRIVER_CAPABILITIES=all` 只声明允许挂载的驱动能力，不能单独启用 GPU；还需要 Container Toolkit 和 `gpus: all`。`gpus` 配置需要 Docker Compose 2.30.0 或更高版本，可用 `docker compose version` 检查。旧版 Compose 可升级 Compose，或将服务中的 `gpus: all` 替换为 `runtime: nvidia`，并保留上述两个环境变量。
 
-正常情况下，桌面会出现 MuJoCo 和 Virtual Gamepad 窗口。第一次构建和第一次启动所需时间取决于网络、镜像缓存和宿主机性能。
+MuJoCo 窗口中会显示虚拟手柄面板。第一次构建和第一次启动所需时间取决于网络、镜像缓存和宿主机性能。
 
 #### 2.2 操作机器人
 
-在 Virtual Gamepad 中：
+在 MuJoCo 窗口中按 **F9** 展开虚拟手柄。
 
 1. 在 IP 和端口输入框中填写要控制的仿真目标。本机默认使用 `127.0.0.1` 和 `17667`。
-2. 勾选 **Enable** 开始通过 TCP 发送控制数据。
+2. 点击 **Connect**，连接后勾选 **Enable** 开始通过 TCP 发送控制数据。
 3. 使用界面按键操作机器人，同时在 MuJoCo 窗口中观察运动。
 
-需要切换控制对象时，先取消勾选 **Enable**，再填写目标主机的 IP 地址和该实例监听的 TCP 端口，最后重新勾选 **Enable**。
+需要切换控制对象时，先取消勾选 **Enable**，再填写目标主机的 IP 地址和该实例监听的 TCP 端口，点击 **Reconnect** 后重新勾选 **Enable**。
 
 #### 2.3 查看日志和停止仿真
 
@@ -125,14 +128,38 @@ docker compose logs -f
 ./run.sh
 ```
 
+#### 2.4 更新代码与镜像
+
+本仓库的 Compose 配置、启动脚本与容器镜像版本强绑定。本地已有旧版本时，请按以下顺序更新：
+
+```bash
+# 1. 先停止正在运行的旧容器
+./stop.sh
+
+# 2. 若之前执行 init.sh 时启用过 GPU，先还原对 docker-compose.yml 的本地修改以免 git pull 冲突
+git checkout -- docker-compose.yml
+
+# 3. 先拉取最新仓库代码，再拉取最新镜像并更新 .env（按提示重新选择是否启用 GPU）
+git pull
+./init.sh
+
+# 4. 启动新版服务
+./run.sh
+```
+
+注意：
+- 若本地创建过 `docker-compose.override.yml`，更新后请删除其中对 `virtual_gamepad` 服务的引用，再执行 `./stop.sh` 或 `./run.sh`。
+- 若已先执行 `git pull` 导致旧 `engineai_virtual_gamepad` 容器残留，运行 `./stop.sh`（或 `docker compose down --remove-orphans`）即可自动清理。
+- `init.sh` 会自动沿用 `.env` 中已保存的镜像源（如阿里云 ACR）；如需切换镜像源可传入 `--repository`（详见 [3.1 初始化](#31-初始化)）。
+
 ### 3. 脚本功能与用法
 
 | 脚本 | 功能 | 常用命令 |
 | --- | --- | --- |
 | `init.sh` | `docker pull` 约定镜像并更新 `.env` | `./init.sh` |
-| `run.sh` | 启动三个仿真服务 | `./run.sh [robot]` |
+| `run.sh` | 启动两个仿真服务 | `./run.sh [robot]` |
 | `enter.sh` | 进入运行中的容器，并加载 ROS 2 | `./enter.sh motion_control` |
-| `stop.sh` | 停止并删除三个仿真服务容器 | `./stop.sh` |
+| `stop.sh` | 停止并删除两个仿真服务容器 | `./stop.sh` |
 | `clear.sh` | 停止容器并清理本地镜像 | `./clear.sh` |
 
 #### 3.1 初始化
@@ -163,6 +190,10 @@ acr-engineai-robotics-open-registry.cn-wulanchabu.cr.aliyuncs.com/engineai-robot
 
 换机型不必重新 init。
 
+使用本地镜像时，若没有 `.env`，先从 `.env.example` 复制一份。把 `LOCAL_IMAGE=engineai_robotics_sim_runtime:mjui-local` 中的值换成实际本地标签，再直接运行 `./run.sh`。
+
+从旧版本升级时，请先 `git pull` 更新本仓库代码，再执行 `./init.sh` 拉取最新镜像，完整步骤见 [2.4 更新代码与镜像](#24-更新代码与镜像)。如需回滚旧版本，请将本仓库代码、镜像和本地配置一起恢复到对应旧版本。
+
 #### 3.2 启动
 
 ```bash
@@ -176,7 +207,6 @@ acr-engineai-robotics-open-registry.cn-wulanchabu.cr.aliyuncs.com/engineai-robot
 
 - `motion_control`：机器人运动控制
 - `mujoco`：MuJoCo 仿真和可视化
-- `virtual_gamepad`：虚拟手柄界面
 
 机型优先级：`./run.sh` 参数 > `.env` 的 `DEFAULT_ROBOT` > `pm01`。
 
@@ -203,7 +233,6 @@ services:
 ./enter.sh                    # 默认进入 motion_control
 ./enter.sh motion_control
 ./enter.sh mujoco
-./enter.sh virtual_gamepad
 ```
 
 `enter.sh` 使用当前宿主机用户的 UID/GID 进入容器，工作目录为 `/apps/engineai_robotics`，并加载 ROS 2 Humble。
@@ -223,27 +252,11 @@ services:
 
 ### 4. Virtual Gamepad 教程
 
-`./run.sh` 会自动启动 Virtual Gamepad，无需单独运行容器。
+用 `./run.sh` 启动两个服务。在 MuJoCo 窗口中按 **F9**，点击 **Connect**，连接后勾选 **Enable**。本机地址使用 `127.0.0.1`。如需改端口，在 `.env` 设置 `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT`，两个服务会使用相同端口。
 
-1. 确认服务已启动：
+同时按住 **Q+E**、**Q+J**、**Q+K**，分别请求 `passive`、`pd_stand`、`rl_basic`。掉线后点击 **Reconnect**，再重新启用手柄。如果面板显示 **Busy**，请关闭已连接的其他 TCP 手柄程序。取消 **Enable** 或收起面板时会释放输入，TCP 连接仍保持。
 
-   ```bash
-   docker compose ps virtual_gamepad
-   ```
-
-2. 在界面中填写目标 IP 和端口：
-
-   - 控制同一宿主机上由本仓库启动的仿真实例时，使用 `127.0.0.1:17667`。
-   - 控制其他主机或其他端口上的实例时，填写目标主机可达的 IP 地址和对应的 TCP 监听端口。端口默认使用 17667。
-   - 切换控制对象时，先取消勾选 **Enable**，修改 IP 和端口后再重新启用。
-
-3. 勾选 **Enable**，再开始操作。未启用时界面不会发送控制数据。
-4. 出现异常时，确认目标端口可达且未被防火墙拦截，然后查看日志或进入容器：
-
-   ```bash
-   docker compose logs -f virtual_gamepad
-   ./enter.sh virtual_gamepad
-   ```
+排查连接时可运行 `docker compose logs -f mujoco motion_control`。
 
 ### 5. 二次开发
 
@@ -259,7 +272,7 @@ services:
 
 #### 5.3 ROS 2 教程
 
-仿真环境使用 ROS 2 Humble，默认 `ROS_DOMAIN_ID=69`、`ROS_LOCALHOST_ONLY=1`。前者用于隔离不同 ROS 2 Domain，后者将 DDS 通信限制在本机。推荐先在 `motion_control` 容器内学习和调试，因为容器内已经安装当前仿真包所需的自定义接口。
+仿真环境使用 ROS 2 Humble。运控容器 `motion_control` 默认使用 **Cyclone DDS**（`rmw_cyclonedds_cpp`）。ROS 默认设置为 `ROS_DOMAIN_ID=69` 和 `ROS_LOCALHOST_ONLY=1`。前者用于隔离不同 ROS 2 Domain，后者将 DDS 通信限制在本机。推荐先在 `motion_control` 容器内学习和调试，因为容器内已经安装当前仿真包所需的自定义接口。
 
 ##### 5.3.1 进入 ROS 2 环境
 
@@ -320,7 +333,7 @@ ros2 action info /replace/with/actual_action
 
 ##### 5.3.5 从宿主机或其他设备访问 ROS 2
 
-三个容器使用 host network。外部进程需要：
+两个容器使用 host network。外部进程需要：
 
 - 兼容的 ROS 2 发行版（推荐 Humble）
 - 相同的 `ROS_DOMAIN_ID`（默认 `69`）
@@ -347,7 +360,7 @@ ros2 node list
 ```text
 ./init.sh：docker pull 约定镜像，写入 .env
                  ↓
-./run.sh [robot]：启动 motion_control、mujoco、virtual_gamepad
+./run.sh [robot]：启动 motion_control 和 mujoco
                  ↓
 ./stop.sh 停止，或 ./clear.sh 清理本地产物
 ```
@@ -360,9 +373,8 @@ ros2 node list
 | --- | --- | --- | --- |
 | `motion_control` | `engineai_motion_control` | 运行机器人运动控制 | `./run.sh <robot>` |
 | `mujoco` | `engineai_mujoco` | 运行 MuJoCo 仿真和可视化 | `./run_mujoco.sh <robot>` |
-| `virtual_gamepad` | `engineai_virtual_gamepad` | 运行虚拟手柄界面 | `./run_virtual_gamepad.sh` |
 
-三个服务使用 host network 和 host IPC，共享宿主机的 X11、`/tmp`、`/dev` 和 `/dev/shm`。运动控制默认监听 TCP 端口 `17667`。
+两个服务使用 host network 和 host IPC，并挂载宿主机的 X11 和设备。运动控制默认监听 TCP 端口 `17667`。
 
 ### 3. 配置说明
 
@@ -374,9 +386,11 @@ ros2 node list
 | `PACKAGE_SUFFIX` | 空 或 `abc` | 测试 tag 前缀；为空表示正式包 |
 | `LOCAL_IMAGE` | `.../engineai_robotics_sim_runtime:latest` | Compose 使用的镜像 |
 | `DEFAULT_ROBOT` | `pm01` | `./run.sh` 未传机型时的默认值 |
+| `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | 运控容器的 ROS 2 中间件 |
 | `ROS_DOMAIN_ID` | `69` | ROS 2 Domain ID |
 | `ROS_LOCALHOST_ONLY` | `1` | `1` 表示 DDS 仅限本机 |
 | `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` | `17667` | Virtual Gamepad TCP 端口 |
+| `ENGINEAI_MUJOCO_GAMEPAD_PANEL` | `collapsed` | `1` 启动时展开面板，`0` 禁用面板 |
 
 可选文件 `docker-compose.override.yml` 用于在不修改 `docker-compose.yml` 的前提下增加宿主机目录映射等本地配置。文件存在时由 `run.sh` / `stop.sh` 自动加载。详见 [3.2 启动](#32-启动)。
 
@@ -418,12 +432,12 @@ docker compose logs
 ./run.sh
 ```
 
-#### 5.4 MuJoCo 或 Virtual Gamepad 窗口没有出现
+#### 5.4 MuJoCo 窗口没有出现
 
 ```bash
 echo "$DISPLAY"
 xhost +local:
-docker compose logs -f mujoco virtual_gamepad
+docker compose logs -f mujoco motion_control
 ```
 
 #### 5.5 ROS 2 无法发现节点或话题
@@ -432,6 +446,18 @@ docker compose logs -f mujoco virtual_gamepad
 ./enter.sh motion_control
 echo "$ROS_DOMAIN_ID"
 ros2 node list
+```
+
+#### 5.6 更新后 `virtual_gamepad` 启动报错，或按 `F9` 无虚拟手柄面板
+
+仓库代码与本地镜像版本不匹配（例如只拉取了新镜像未 `git pull` 更新仓库代码，或只更新了代码未重新执行 `./init.sh`）。若本地有 `docker-compose.override.yml`，请先删除其中的 `virtual_gamepad` 配置，然后按顺序同步代码与镜像：
+
+```bash
+docker compose down --remove-orphans
+git checkout -- docker-compose.yml
+git pull
+./init.sh
+./run.sh
 ```
 
 ## 许可证

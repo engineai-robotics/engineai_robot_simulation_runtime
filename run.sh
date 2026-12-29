@@ -15,6 +15,11 @@ compose_cmd() {
   fi
 }
 
+if (( $# > 1 )); then
+  echo "Usage: ./run.sh [robot]" >&2
+  exit 2
+fi
+
 if [ ! -f .env ]; then
   echo "[ERROR] Missing .env. Run ./init.sh first." >&2
   exit 1
@@ -44,12 +49,22 @@ if [ -z "${requested_robot}" ]; then
 fi
 case "${requested_robot}" in
   pm01) robot_name="pm_v2" ;;
+  *_parallel|*_serial)
+    echo "[ERROR] Unsupported robot alias '${requested_robot}'. Use ./run.sh [pm01|t800|t800pro]." >&2
+    exit 2
+    ;;
   *) robot_name="${requested_robot}" ;;
 esac
 export ROBOT_NAME="${robot_name}"
 export HOST_UID="$(id -u)"
 export HOST_GID="$(id -g)"
 export ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT="${ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT:-17667}"
+if [[ ! "${ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT}" =~ ^0*([1-9][0-9]{0,4})$ ]] ||
+   (( BASH_REMATCH[1] > 65535 )); then
+  echo "[ERROR] ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT must be an integer from 1 to 65535." >&2
+  exit 1
+fi
+export ENGINEAI_MUJOCO_GAMEPAD_PANEL="${ENGINEAI_MUJOCO_GAMEPAD_PANEL:-collapsed}"
 export LOCAL_IMAGE
 export DISPLAY="${DISPLAY:-:0}"
 export QT_X11_NO_MITSHM=1
@@ -75,4 +90,4 @@ compose_cmd "${compose_files[@]}" ps
 echo "[INFO] Simulation is starting."
 echo "[INFO] Logs: docker compose logs -f"
 echo "[INFO] Stop: ./stop.sh"
-echo "[INFO] Virtual Gamepad runs in service virtual_gamepad (./enter.sh virtual_gamepad)"
+echo "[INFO] In MuJoCo, press F9 to show Virtual Gamepad controls, then select Connect and Enable."

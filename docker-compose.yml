@@ -12,6 +12,7 @@ services:
       - ENGINEAI_ROBOTICS_RUNTIME_ENV=sim
       - ENGINEAI_ROBOTICS_PLATFORM=mujoco
       - ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT=${ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT:-17667}
+      - RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-69}
       - ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY:-1}
       - DISPLAY=${DISPLAY}
@@ -25,6 +26,7 @@ services:
     command: ["./run.sh", "${ROBOT_NAME:-pm01}"]
 
   mujoco:
+    init: true
     container_name: engineai_mujoco
     image: ${LOCAL_IMAGE}
     working_dir: /apps/engineai_robotics
@@ -36,6 +38,8 @@ services:
       - ENGINEAI_ROBOTICS_DIR=/apps/engineai_robotics
       - ENGINEAI_ROBOTICS_RUNTIME_ENV=sim
       - ENGINEAI_ROBOTICS_PLATFORM=mujoco
+      - ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT=${ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT:-17667}
+      - ENGINEAI_MUJOCO_GAMEPAD_PANEL=${ENGINEAI_MUJOCO_GAMEPAD_PANEL:-collapsed}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-69}
       - ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY:-1}
       - DISPLAY=${DISPLAY}
@@ -48,28 +52,3 @@ services:
       - /dev:/dev
       - /dev/shm:/dev/shm
     command: ["./run_mujoco.sh", "${ROBOT_NAME:-pm01}"]
-
-  virtual_gamepad:
-    container_name: engineai_virtual_gamepad
-    image: ${LOCAL_IMAGE}
-    working_dir: /apps/engineai_robotics
-    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
-    privileged: true
-    network_mode: host
-    ipc: host
-    environment:
-      - ENGINEAI_ROBOTICS_DIR=/apps/engineai_robotics
-      - ENGINEAI_ROBOTICS_RUNTIME_ENV=sim
-      - ENGINEAI_ROBOTICS_PLATFORM=mujoco
-      - ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT=${ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT:-17667}
-      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-69}
-      - ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY:-1}
-      - DISPLAY=${DISPLAY}
-      - QT_X11_NO_MITSHM=1
-      - HOME=/tmp/engineai_home
-      - NVIDIA_DRIVER_CAPABILITIES=all
-    volumes:
-      - /tmp/.X11-unix:/tmp/.X11-unix
-      - /dev:/dev
-      - /dev/shm:/dev/shm
-    command: ["./run_virtual_gamepad.sh"]

@@ -31,6 +31,6 @@ if [ -f docker-compose.override.yml ]; then
 fi
 
 echo "[INFO] Stopping simulation containers..."
-compose_cmd "${compose_files[@]}" down
+compose_cmd "${compose_files[@]}" down --remove-orphans
 compose_cmd "${compose_files[@]}" ps
 echo "[INFO] Simulation containers are stopped."

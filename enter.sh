@@ -30,12 +30,9 @@ case "${service}" in
   mujoco)
     container_name="engineai_mujoco"
     ;;
-  virtual_gamepad)
-    container_name="engineai_virtual_gamepad"
-    ;;
   *)
     echo "[ERROR] Unknown service: ${service}" >&2
-    echo "[INFO] Usage: ./enter.sh [motion_control|mujoco|virtual_gamepad]" >&2
+    echo "[INFO] Usage: ./enter.sh [motion_control|mujoco]" >&2
     exit 1
     ;;
 esac
