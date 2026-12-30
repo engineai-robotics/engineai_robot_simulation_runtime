@@ -272,7 +272,7 @@ services:
 
 #### 5.3 ROS 2 教程
 
-仿真环境使用 ROS 2 Humble。运控容器 `motion_control` 默认使用 **Cyclone DDS**（`rmw_cyclonedds_cpp`）。ROS 默认设置为 `ROS_DOMAIN_ID=69` 和 `ROS_LOCALHOST_ONLY=1`。前者用于隔离不同 ROS 2 Domain，后者将 DDS 通信限制在本机。推荐先在 `motion_control` 容器内学习和调试，因为容器内已经安装当前仿真包所需的自定义接口。
+仿真环境使用 ROS 2 Humble，仿真容器默认使用 **Cyclone DDS**（`rmw_cyclonedds_cpp`）。ROS 默认设置为 `ROS_DOMAIN_ID=69` 和 `ROS_LOCALHOST_ONLY=1`。前者用于隔离不同 ROS 2 Domain，后者将 DDS 通信限制在本机。推荐先在 `motion_control` 容器内学习和调试，因为容器内已经安装当前仿真包所需的自定义接口。
 
 ##### 5.3.1 进入 ROS 2 环境
 
@@ -336,12 +336,14 @@ ros2 action info /replace/with/actual_action
 两个容器使用 host network。外部进程需要：
 
 - 兼容的 ROS 2 发行版（推荐 Humble）
+- 相同的 ROS 2 中间件（默认 `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`）
 - 相同的 `ROS_DOMAIN_ID`（默认 `69`）
 - 本机通信可用 `ROS_LOCALHOST_ONLY=1`；跨主机时所有相关进程都必须为 `0`
 - 已加载仿真使用的自定义接口包
 
 ```bash
 source /opt/ros/humble/setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export ROS_DOMAIN_ID=69
 export ROS_LOCALHOST_ONLY=1
 ros2 node list
@@ -386,7 +388,7 @@ ros2 node list
 | `PACKAGE_SUFFIX` | 空 或 `abc` | 测试 tag 前缀；为空表示正式包 |
 | `LOCAL_IMAGE` | `.../engineai_robotics_sim_runtime:latest` | Compose 使用的镜像 |
 | `DEFAULT_ROBOT` | `pm01` | `./run.sh` 未传机型时的默认值 |
-| `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | 运控容器的 ROS 2 中间件 |
+| `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | 仿真容器的 ROS 2 中间件 |
 | `ROS_DOMAIN_ID` | `69` | ROS 2 Domain ID |
 | `ROS_LOCALHOST_ONLY` | `1` | `1` 表示 DDS 仅限本机 |
 | `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` | `17667` | Virtual Gamepad TCP 端口 |

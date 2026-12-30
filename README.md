@@ -264,7 +264,7 @@ This repository provides the simulation runtime. For secondary development, see 
 
 #### 5.3 ROS 2 Tutorial
 
-The simulation environment uses ROS 2 Humble. The `motion_control` container uses **Cyclone DDS** (`rmw_cyclonedds_cpp`) by default. The default ROS settings are `ROS_DOMAIN_ID=69` and `ROS_LOCALHOST_ONLY=1`. The former isolates different ROS 2 domains; the latter limits DDS communication to the local host. Start learning and debugging inside the `motion_control` container, because the custom interfaces required by the current simulation package are already installed there.
+The simulation environment uses ROS 2 Humble. Simulation containers use **Cyclone DDS** (`rmw_cyclonedds_cpp`) by default. The default ROS settings are `ROS_DOMAIN_ID=69` and `ROS_LOCALHOST_ONLY=1`. The former isolates different ROS 2 domains; the latter limits DDS communication to the local host. Start learning and debugging inside the `motion_control` container, because the custom interfaces required by the current simulation package are already installed there.
 
 ##### 5.3.1 Enter the ROS 2 Environment
 
@@ -328,12 +328,14 @@ Confirm the interface type and request fields, then call services or actions usi
 Both containers use host networking. External processes need:
 
 - A compatible ROS 2 distribution (Humble recommended)
+- The same ROS 2 middleware (default `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`)
 - The same `ROS_DOMAIN_ID` (default `69`)
 - `ROS_LOCALHOST_ONLY=1` for local-only communication; for cross-host use, all related processes must use `0`
 - The custom interface packages used by the simulation
 
 ```bash
 source /opt/ros/humble/setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export ROS_DOMAIN_ID=69
 export ROS_LOCALHOST_ONLY=1
 ros2 node list
@@ -378,7 +380,7 @@ On first initialization, `init.sh` creates `.env` from `.env.example`. `.env` is
 | `PACKAGE_SUFFIX` | empty or `abc` | Test tag prefix; empty means a release package |
 | `LOCAL_IMAGE` | `.../engineai_robotics_sim_runtime:latest` | Image used by Compose |
 | `DEFAULT_ROBOT` | `pm01` | Default robot when `./run.sh` is given no argument |
-| `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | ROS 2 middleware for the `motion_control` container |
+| `RMW_IMPLEMENTATION` | `rmw_cyclonedds_cpp` | ROS 2 middleware for simulation containers |
 | `ROS_DOMAIN_ID` | `69` | ROS 2 Domain ID |
 | `ROS_LOCALHOST_ONLY` | `1` | `1` limits DDS to the local host |
 | `ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT` | `17667` | Virtual Gamepad TCP port |

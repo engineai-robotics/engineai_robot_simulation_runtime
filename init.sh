@@ -50,6 +50,7 @@ LOCAL_IMAGE=${local_image}
 
 # Run preferences
 DEFAULT_ROBOT=${default_robot}
+RMW_IMPLEMENTATION=${rmw_implementation}
 ROS_DOMAIN_ID=${ros_domain_id}
 ROS_LOCALHOST_ONLY=${ros_localhost_only}
 ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT=${gamepad_port}
@@ -143,6 +144,7 @@ source ./.env
 set +a
 
 default_robot="${DEFAULT_ROBOT:-pm01}"
+rmw_implementation="${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}"
 ros_domain_id="${ROS_DOMAIN_ID:-69}"
 ros_localhost_only="${ROS_LOCALHOST_ONLY:-1}"
 gamepad_port="${ENGINEAI_VIRTUAL_GAMEPAD_TCP_PORT:-17667}"
