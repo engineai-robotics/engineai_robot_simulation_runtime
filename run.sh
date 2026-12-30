@@ -34,6 +34,7 @@ set -a
 source ./.env
 set +a
 
+export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}"
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-69}"
 export ROS_LOCALHOST_ONLY="${ROS_LOCALHOST_ONLY:-1}"
 
@@ -83,7 +84,7 @@ fi
 echo "[INFO] Starting simulation for robot: ${requested_robot}"
 echo "[INFO] Using local image: ${LOCAL_IMAGE}"
 echo "[INFO] DISPLAY=${DISPLAY}"
-echo "[INFO] ROS_DOMAIN_ID=${ROS_DOMAIN_ID} ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY}"
+echo "[INFO] RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION} ROS_DOMAIN_ID=${ROS_DOMAIN_ID} ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY}"
 compose_cmd "${compose_files[@]}" up -d
 compose_cmd "${compose_files[@]}" ps
 

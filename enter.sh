@@ -20,6 +20,7 @@ set -a
 source ./.env
 set +a
 
+export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}"
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-69}"
 export ROS_LOCALHOST_ONLY="${ROS_LOCALHOST_ONLY:-1}"
 
@@ -106,6 +107,7 @@ docker exec \
   -e LOGNAME="${host_user}" \
   -e DISPLAY="${host_display}" \
   -e QT_X11_NO_MITSHM=1 \
+  -e RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}" \
   -e ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-69}" \
   -e ROS_LOCALHOST_ONLY="${ROS_LOCALHOST_ONLY:-1}" \
   -it "${container_name}" \
@@ -116,6 +118,7 @@ docker exec \
     cd /apps/engineai_robotics
     export DISPLAY="${DISPLAY:-:0}"
     export QT_X11_NO_MITSHM=1
+    export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}"
     export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-69}"
     export ROS_LOCALHOST_ONLY="${ROS_LOCALHOST_ONLY:-1}"
     exec bash -l
